@@ -34,6 +34,9 @@ matnocr doctor
 uv downloads Python 3.13 if needed. If `matnocr` is not found, run
 `uv tool update-shell` and reopen PowerShell.
 
+Other tested PyPI installation methods are `pipx install matnocr` and
+`python -m pip install matnocr` inside an activated virtual environment.
+
 To install directly from GitHub instead, install
 [Git for Windows](https://git-scm.com/downloads/win) and run:
 

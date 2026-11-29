@@ -561,25 +561,21 @@ synthetic-PDF CLI smoke test passed, including real Windows OCR.
 
 ### 36. Test PyPI installation
 
-Later:
-
 ```powershell
 uv tool install matnocr
-```
-
-and:
-
-```powershell
 pipx install matnocr
+python -m pip install matnocr
 ```
 
-- [ ] `uv tool`
-- [ ] pipx
-- [ ] pip
+- [x] `uv tool`
+- [x] pipx
+- [x] pip
 
-A fresh-environment installation with `uv pip install` from the public PyPI
-index and a complete CLI smoke test passed on Python 3.13. The three listed
-installation methods remain to be checked separately.
+Version `0.1.0` was installed from the public PyPI index using each method in
+an isolated Python 3.13 environment on Windows. Each installation passed
+`matnocr --version` and the full synthetic-PDF CLI smoke test, including real
+Windows OCR. A separate fresh-environment check with `uv pip install` also
+passed. The pip command above assumes an activated virtual environment.
 
 ## Phase 8 – GitHub Releases / Windows Distribution
 
