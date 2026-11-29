@@ -772,10 +772,11 @@ uv tool install .
 After changes to the checkout, this kind of tool installation must be updated.
 Development changes can be tested directly with `uv run matnocr`.
 
-The published PyPI wheel and its current dependencies have been installed in a
-fresh Python 3.13 environment with `uv pip`; the complete CLI smoke test passed.
-Separate checks of `uv tool`, pipx, and pip installation remain on the roadmap.
-Public GitHub releases and packaged Windows binaries are still planned.
+The published PyPI wheel and its current dependencies have been installed in
+isolated Python 3.13 environments with `uv tool`, pipx, pip, and `uv pip` on
+Windows. Each installation passed the complete synthetic-PDF CLI smoke test,
+including real Windows OCR. Public GitHub releases and packaged Windows
+binaries are still planned.
 
 ## 17. Windows Binary / GitHub Release
 
