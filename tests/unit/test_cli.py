@@ -463,7 +463,7 @@ def test_output_write_failure_is_a_clean_stderr_error(
     monkeypatch.setattr(cli, "recognize_pdf", fake_recognize_pdf)
     monkeypatch.setattr(cli, "write_text_output", fail_to_write)
 
-    result = runner.invoke(app, [str(existing_file), "--quiet"])
+    result = runner.invoke(app, [str(existing_file), "--format", "txt", "--quiet"])
 
     assert result.exit_code == 1
     assert result.stdout == ""
@@ -472,12 +472,13 @@ def test_output_write_failure_is_a_clean_stderr_error(
 
 
 def test_output_default_can_be_set_and_displayed() -> None:
-    assert "Default output format: txt" in runner.invoke(app, ["output"]).stdout
+    assert "Default output format: pdf" in runner.invoke(app, ["output"]).stdout
     result = runner.invoke(app, ["output", "default", "md"])
     assert result.exit_code == 0
     assert "Default output format: md" in result.stdout
     assert "Default output format: md" in runner.invoke(app, ["output"]).stdout
-    assert runner.invoke(app, ["output", "default", "pdf"]).exit_code == 2
+    assert runner.invoke(app, ["output", "default", "pdf"]).exit_code == 0
+    assert "Default output format: pdf" in runner.invoke(app, ["output"]).stdout
 
 
 @pytest.mark.parametrize("args", [["output"], ["output", "--help"]])
@@ -490,6 +491,7 @@ def test_output_overview_explains_formats_and_usage(args: list[str]) -> None:
         "Markdown (.md or .markdown)",
         "# Page x",
         "matnocr output default txt",
+        "matnocr output default pdf",
         "matnocr output default md",
         "matnocr book.pdf --format md",
         "matnocr book.pdf -o notes.md",
@@ -558,7 +560,7 @@ def test_cli_exports_selected_format(
 
 
 @pytest.mark.parametrize(
-    "options", [["-o", "notes.pdf"], ["-o", "notes.md", "--format", "txt"]]
+    "options", [["-o", "notes.json"], ["-o", "notes.md", "--format", "txt"]]
 )
 def test_invalid_output_format_is_rejected_before_ocr(
     existing_file: Path, options: list[str]
@@ -585,7 +587,7 @@ def test_existing_output_is_rejected_before_ocr(
         pytest.fail("OCR must not start for an existing output")
 
     monkeypatch.setattr(cli, "recognize_pdf", unexpected_ocr)
-    args = [str(source), "--quiet"]
+    args = [str(source), "--format", "txt", "--quiet"]
     if not automatic:
         args.extend(["-o", str(destination)])
     result = runner.invoke(app, args)

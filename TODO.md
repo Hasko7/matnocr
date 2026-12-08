@@ -670,9 +670,17 @@ v0.1 should include:
 ### 42. Additional output formats
 
 - [x] Bring simple Markdown forward to v0.1 (page headings and saved default)
-- [ ] Add PDF export after the first public release (target v0.2)
+- [x] Add searchable PDF export after the first public release
+- [x] Make searchable PDF the initial default, keep existing preferences, and document PDF versus text extraction in the README.
 - [ ] Text PDF: create a new PDF with visible OCR text, Arabic/RTL rendering, fonts, and page breaks
-- [ ] Searchable scan PDF: preserve original pages with an invisible OCR text layer for searching and copying
+- [x] Searchable scan PDF: preserve original pages with an invisible OCR text layer for searching and copying
+  - [x] Run a standalone one-page overlay prototype on Arabic and German test scans. Poppler renders both outputs pixel-identically and extracts the text. PDFium finds individual words in both languages and the German test phrase.
+  - [ ] Resolve Arabic phrase search in PDFium and verify selection, copying, and phrase search in desktop PDF viewers before integration.
+  - [x] Verify Arabic word search in Chrome and Edge with the full-book MatnOCR prototype.
+  - [x] Verify the integrated CLI on the same 89-page scan. At 300 DPI the export took 78 s, produced 88 text layers, and retained pixel-identical pages at 72 DPI. PDFium found the test word on page 21.
+  - [x] Compare the existing text OCR path before and after the change. Six Arabic pages at 300 DPI took 4.20 s before and 4.22 s after (median of three alternating runs). Recognized text and rendering paths matched.
+  - [ ] Investigate Edge search in partial exports. Setting the document language to Arabic alone did not resolve it.
+  - [ ] Extend export to rotated/cropped pages and scripts outside the Windows Arial font coverage.
 - [ ] Evaluate the PDF backend and dependencies, including licensing and distribution implications
 - [ ] Test both PDF variants with Arabic text and search/copy behavior
 - [ ] JSON

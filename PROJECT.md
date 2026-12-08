@@ -491,7 +491,7 @@ for ordinary user errors.
 
 ### Version 0.1
 
-TXT remains the initial default output format. At the user's request, simple
+TXT was the initial default for v0.1. At the user's request, simple
 Markdown output was brought forward from v0.2 and implemented. It separates
 pages with `# Page <PDF page number>` without inferring further book structure.
 
@@ -508,7 +508,7 @@ user-specific `config.json`. Changing either preference preserves the other.
 With `-o`, `.txt` selects TXT, while `.md` or `.markdown` selects Markdown,
 regardless of the saved default and without regard to case. If the filename
 has no extension, the selected format's extension is appended.
-`--format txt|md` overrides the default for one invocation; a conflict with the
+`--format txt|md|pdf` overrides the default for one invocation; a conflict with the
 filename extension produces an error before OCR starts. Other extensions are
 rejected.
 
@@ -539,12 +539,23 @@ Page markers:
 ========== Page 2 ==========
 ```
 
+### Searchable PDF
+
+The development CLI accepts `--format pdf` or a `.pdf` output filename.
+Searchable PDF is the initial default. `matnocr output default pdf|txt|md`
+saves the user's preference, and existing saved preferences still apply.
+Windows OCR reads a full-page bitmap in memory, and the PDF path retains word
+rectangles for the invisible text layer. It writes directly to the page stream
+using fpdf2 font encoding and pikepdf, keeping all existing page content. Existing
+text layers are preserved. The initial export supports unrotated, uncropped pages
+with a standard origin and scale and uses the Windows Arial font.
+
 ### Later Versions
 
 Planned or potential formats:
 
 ```text
-PDF (text PDF and searchable scan PDF, target v0.2)
+PDF with visible OCR text
 JSON
 JSONL
 ```
@@ -1099,18 +1110,16 @@ Not required for v0.1:
 Simple Markdown with page headings is already available in v0.1.
 Further goals:
 
-- PDF export for version 0.2 after the first public release:
-  - A text PDF with visible OCR text, suitable fonts, Arabic/RTL rendering,
-    and page breaks.
-  - A searchable scan PDF with original pages and an invisible OCR text layer
-    for searching and copying.
+- A text PDF with visible OCR text, suitable fonts, Arabic/RTL rendering,
+  and page breaks.
+- Expand geometry, font coverage, and reader compatibility for the existing
+  searchable scan PDF export.
 - JSON
 - JSONL
 - bounding boxes
 
-Both PDF variants require evaluation of the backend and licensing implications,
-text positions, fonts, and Arabic search/copy behavior. PDF export has not been
-implemented and should not change the existing Direct-RAM OCR pipeline.
+Further changes should verify text positions, fonts, and Arabic search/copy
+behavior while preserving the Direct-RAM pipeline.
 
 ### Batch Processing
 

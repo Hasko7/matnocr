@@ -24,6 +24,15 @@ Typer is licensed under the MIT License. Its transitive dependencies retain thei
 
 Rich is licensed under the MIT License. Its transitive dependencies retain their own licenses.
 
+### Searchable PDF export
+
+- fpdf2: LGPL-3.0-only. It embeds subsets of the local Windows Arial font. MatnOCR does not ship the original font file.
+- pikepdf: MPL-2.0. Its wheels include qpdf and other third-party libraries with separate notices.
+- python-bidi: LGPL. The Rust implementation uses the `unicode-bidi` crate, which carries its own license.
+
+For standalone Windows distributions, review the LGPL distribution requirements
+and include the exact dependency licenses and notices from the locked wheels.
+
 ## Development dependencies
 
 - Ruff: MIT

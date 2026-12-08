@@ -5,7 +5,10 @@ development work after the latest published version.
 
 ## Unreleased
 
-No changes yet.
+- Add searchable PDF export via `--format pdf` or `-o result.pdf`, preserving
+  the existing page content and adding invisible OCR text to scanned pages.
+- Default to searchable PDF when no format preference is saved. Users can
+  choose PDF, TXT, or Markdown with `matnocr output default`.
 
 ## 0.1.0
 

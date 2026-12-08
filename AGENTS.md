@@ -270,11 +270,13 @@ Nicht einfach den gesamten Seitenstring umdrehen.
 
 Die Sortierung muss zeilenweise und positionsbasiert bleiben.
 
-Die Ausgabe unterstützt TXT und einfaches Markdown. TXT ist der anfängliche
-Standard; `matnocr output default txt|md` speichert die Präferenz. Die Endung
+Die Ausgabe unterstützt durchsuchbare PDF, TXT und einfaches Markdown. PDF ist
+in der Entwicklungsversion der anfängliche Standard. `matnocr output default pdf|txt|md`
+speichert die Präferenz. Die Endung
 von `-o` hat Vorrang vor dem gespeicherten Standard; widersprüchliche explizite
-Formatangaben werden abgelehnt. PDF-Export (Text-PDF und durchsuchbare Scan-PDF)
-ist als Ziel für v0.2 dokumentiert, noch nicht implementiert.
+Formatangaben werden abgelehnt. Die Entwicklungsversion unterstützt außerdem
+`--format pdf` oder `.pdf` als Ausgabeendung für durchsuchbare Scan-PDFs.
+Sichtbarer OCR-Text als neues PDF ist geplant.
 
 ## 11. Raw OCR nicht still korrigieren
 

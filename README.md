@@ -1,11 +1,17 @@
 # MatnOCR
 
-Fast, offline OCR for scanned PDFs on Windows. Built for Arabic books, with
-support for the OCR languages installed on your system. No cloud service or GPU
-required.
+MatnOCR turns scanned PDFs into searchable documents or editable text, offline
+on Windows. It's built for Arabic books and works with installed Windows OCR
+languages.
 
-**Status:** Version 0.1.0 is available on PyPI. Packaged Windows releases are
-planned.
+- **Searchable PDF (default):** Keep the look of the original scan. MatnOCR adds
+  an invisible text layer so you can search with Ctrl+F, select text, and copy
+  it from the PDF.
+- **Text extraction:** Save the recognized text to a separate TXT or Markdown
+  file for editing or reuse.
+
+**Status:** Searchable PDF is in the development version. The published PyPI
+version `0.1.0` supports TXT and Markdown.
 
 ![MatnOCR processing a PDF in Windows Terminal](docs/images/terminal.png)
 
@@ -13,7 +19,6 @@ planned.
 
 - **Local processing:** native Windows OCR with PDF pixels kept in RAM.
 - **Arabic and RTL:** word ordering reconstructed from detected positions.
-- **TXT and Markdown:** UTF-8 exports, page markers, and a saved format preference.
 - **Flexible input:** select pages, choose a quality preset, and switch languages.
 - **Terminal-friendly:** progress, throughput, diagnostics, and a quiet mode.
 - **Safe output:** existing exports are protected unless you pass `--force`.
@@ -23,34 +28,31 @@ planned.
 Requires Windows with `Windows.Media.Ocr` and an OCR language pack for your text.
 Python 3.11–3.14 is tested in CI.
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then
-open PowerShell:
+For searchable PDF, install the development version from a checkout with
+[uv](https://docs.astral.sh/uv/getting-started/installation/) and
+[Git for Windows](https://git-scm.com/downloads/win):
 
 ```powershell
-uv tool install --python 3.13 matnocr
+git clone https://github.com/Hasko7/matnocr.git
+cd matnocr
+uv tool install --python 3.13 .
 matnocr doctor
 ```
 
 uv downloads Python 3.13 if needed. If `matnocr` is not found, run
 `uv tool update-shell` and reopen PowerShell.
 
-Other tested PyPI installation methods are `pipx install matnocr` and
-`python -m pip install matnocr` inside an activated virtual environment.
+You can also install the GitHub checkout directly with
+`uv tool install --python 3.13 "git+https://github.com/Hasko7/matnocr.git"`.
 
-To install directly from GitHub instead, install
-[Git for Windows](https://git-scm.com/downloads/win) and run:
-
-```powershell
-uv tool install --python 3.13 "git+https://github.com/Hasko7/matnocr.git"
-```
-
-Alternatively, clone the repository and install locally:
+For the PyPI release with TXT and Markdown:
 
 ```powershell
-git clone https://github.com/Hasko7/matnocr.git
-cd matnocr
-uv tool install --python 3.13 .
+uv tool install --python 3.13 matnocr
 ```
+
+The PyPI package can also be installed with `pipx install matnocr` or
+`python -m pip install matnocr` inside a virtual environment.
 
 See the [development guide](docs/development.md) for editable installation and
 local checks.
@@ -64,16 +66,29 @@ matnocr languages
 # Install Arabic OCR if missing (Windows requests administrator approval)
 matnocr languages install ar-SA
 
-# Recognize an Arabic PDF
+# Create a searchable PDF copy with the default settings
 matnocr book.pdf --lang ar
 
-# Export selected pages as Markdown
-matnocr book.pdf --pages 9-10 -o notes.md
+# Extract the text to a separate file
+matnocr book.pdf --lang ar -o book.txt
+matnocr book.pdf --lang ar -o book.md
 ```
 
-`matnocr ocr book.pdf` is also supported. Without options, MatnOCR uses the
-saved language (initially Arabic), 300 DPI, and TXT output. The resulting file
-is saved next to the PDF, for example `book_matnocr_ar_300dpi.txt`.
+With no saved format preference, the first command saves a copy next to the
+original, for example `book_matnocr_ar_300dpi.pdf`. The extension passed to `-o`
+overrides the default for that run. See [searchable PDF usage and limits](docs/usage.md#searchable-pdf).
+
+### Default output format
+
+```powershell
+matnocr output             # Show the current default
+matnocr output default txt # Use plain text by default
+matnocr output default md  # Use Markdown by default
+matnocr output default pdf # Use searchable PDF by default
+```
+
+An existing saved preference still applies. Use `--format pdf`, `--format txt`,
+or `--format md` to choose another format for one run.
 
 ## Arabic OCR Example
 
@@ -141,8 +156,9 @@ Quality presets are `fast` (200 DPI), `balanced` (250 DPI), and `quality`
 (300 DPI, the default). You can use `--dpi 200`, `250`, or `300` instead.
 
 The `-o` extension selects the format: `.txt` for plain text, `.md` or
-`.markdown` for Markdown. Without an explicit extension or `--format`, the
-saved preference applies. Reset it with `matnocr output default txt`.
+`.markdown` for Markdown, and `.pdf` for searchable PDF in the development
+version. Without an explicit extension or `--format`, the
+saved preference applies.
 Markdown separates pages with headings such as `# Page 9`, using the original
 PDF page numbers.
 
@@ -216,7 +232,7 @@ offline. See [language management](docs/usage.md#languages-and-windows-ocr-langu
   tables, or footnotes. Non-text detection is heuristic.
 - Images above the Windows OCR size limit produce an error; automatic splitting
   is not available.
-- PDF/JSON export, batch processing, resume support, and a GUI are not available yet.
+- JSON export, batch processing, resume support, and a GUI are not available yet.
 
 Historical timings and their scope are documented in [benchmarks](docs/benchmarks.md).
 They are not a performance guarantee for the current version.
@@ -225,8 +241,7 @@ They are not a performance guarantee for the current version.
 
 After the initial public release, planned additions include:
 
-- **PDF export (v0.2):** a new PDF displaying the recognized text, and a searchable
-  scan PDF preserving the original pages with an invisible OCR text layer.
+- **Visible text PDF:** a new PDF displaying the recognized text.
 - **Batch processing:** recognize multiple PDFs or folders.
 - **Resume support:** continue interrupted book processing.
 - **Structured output:** JSON and word bounding boxes.
