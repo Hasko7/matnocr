@@ -59,7 +59,7 @@ matnocr book.pdf --no-layout
 matnocr book.pdf --quiet
 ```
 
-TXT is the initial default and uses UTF-8 with markers such as
+TXT uses UTF-8 with markers such as
 `========== Page 1 ==========`. Markdown uses headings with the original PDF
 page numbers:
 
@@ -81,6 +81,7 @@ matnocr book.pdf -o notes.md
 matnocr output
 matnocr output default md
 matnocr output default txt
+matnocr output default pdf
 ```
 
 `matnocr output` displays the saved default, available formats, and usage
@@ -95,7 +96,7 @@ An explicit `-o` extension takes precedence over the saved default: `.md` and
 A filename without an extension receives the extension of the selected format.
 `--format txt` or `--format md` overrides the saved default for a single run.
 If `--format` conflicts with the filename extension, MatnOCR reports an error
-before OCR starts. Other extensions, including `.pdf`, are not supported yet.
+before OCR starts. `.pdf` selects searchable PDF in the development version.
 
 Both output formats preserve the recognized words without interpreting book
 headings, lists, or other document structure. Only page headings are added to
@@ -103,6 +104,23 @@ Markdown; characters that have Markdown meaning in the OCR text are not escaped.
 By default, OCR lines are preserved, and unusually large vertical gaps produce
 blank lines. `--no-layout` joins lines with spaces. Recognized words are not
 linguistically corrected or normalized.
+
+## Searchable PDF
+
+```powershell
+matnocr book.pdf --lang ar --format pdf
+matnocr book.pdf --lang ar -o book-searchable.pdf
+```
+
+This development feature writes a PDF copy with the original page content and
+an invisible, positioned OCR text layer. Existing searchable pages are left
+alone, and the input file is protected even with `--force`. The PDF exporter
+uses the Windows Arial font. It supports standard unrotated and uncropped pages.
+Search and copy behavior can vary by reader and script, especially for Arabic
+phrases. Scan the entire document for the most reliable search behavior in Edge.
+`--pages` limits where the text layer is added and preserves every page in the
+output. Searchable PDF is the initial default. Set a preferred format with
+`matnocr output default pdf|txt|md` or override it with `--format` or `-o`.
 
 Highly fragmented results may come from ornaments rather than text. Only
 these suspicious pages receive a second OCR pass at 125 DPI. If that pass does

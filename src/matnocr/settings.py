@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from typing import Final
 
-from .config import DEFAULT_LANGUAGE, OutputFormat
+from .config import DEFAULT_LANGUAGE, DEFAULT_OUTPUT_FORMAT, OutputFormat
 
 CONFIG_HOME_ENV: Final = "MATNOCR_CONFIG_HOME"
 
@@ -63,10 +63,10 @@ def save_default_language(
 
 
 def load_default_output_format(settings_path: Path | None = None) -> OutputFormat:
-    """Load the preferred export format, falling back to TXT."""
+    """Load the preferred export format, falling back to searchable PDF."""
 
     path = settings_path or get_settings_path()
-    value = _load_settings(path).get("default_output_format", OutputFormat.TXT)
+    value = _load_settings(path).get("default_output_format", DEFAULT_OUTPUT_FORMAT)
     try:
         return OutputFormat(value)
     except (TypeError, ValueError) as error:

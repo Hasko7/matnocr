@@ -2,6 +2,7 @@
 
 import time
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from winrt.windows.media.ocr import OcrEngine
 from .config import MIN_PAGE_COVERAGE, NON_TEXT_VALIDATION_DPI
 from .languages import is_rtl
 from .pages import resolve_page_indices
-from .renderer import RenderMode, get_ocr_bitmap
+from .renderer import RenderedPage, RenderMode, get_ocr_bitmap, render_page_at_dpi
 from .rtl import reconstruct_text
 from .validation import is_suspicious_ocr_result, validation_result_supports_text
 
@@ -28,6 +29,17 @@ class PageTiming:
 
 
 @dataclass(frozen=True, slots=True)
+class PositionedWord:
+    """An OCR word and its rectangle in the OCR bitmap's pixel coordinates."""
+
+    text: str
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+@dataclass(frozen=True, slots=True)
 class OcrPageResult:
     """Raw OCR text and timing data for one page."""
 
@@ -38,6 +50,7 @@ class OcrPageResult:
     render_mode: RenderMode
     timing: PageTiming
     skipped_non_text: bool = False
+    word_lines: tuple[tuple[PositionedWord, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +93,19 @@ async def recognize(engine: Any, software_bitmap: Any) -> Any:
     return await engine.recognize_async(software_bitmap)
 
 
+def position_words(result: Any) -> tuple[tuple[PositionedWord, ...], ...]:
+    return tuple(
+        tuple(
+            PositionedWord(word.text, box.x, box.y, box.width, box.height)
+            for word in line.words
+            if word.text.strip()
+            and (box := word.bounding_rect).width > 0
+            and box.height > 0
+        )
+        for line in result.lines
+    )
+
+
 async def recognize_pdf(
     pdf_path: Path,
     language_tag: str,
@@ -87,6 +113,7 @@ async def recognize_pdf(
     *,
     page_selection: str | None = None,
     preserve_layout: bool = True,
+    pdf_text_layer: bool = False,
     min_page_coverage: float = MIN_PAGE_COVERAGE,
     on_start: RunStartCallback | None = None,
     on_page: PageCallback | None = None,
@@ -114,8 +141,29 @@ async def recognize_pdf(
             page_start = time.perf_counter()
 
             try:
+                if pdf_text_layer:
+                    with closing(page.get_textpage()) as existing:
+                        existing_text = existing.get_text_bounded()
+                    if existing_text.strip():
+                        page_result = OcrPageResult(
+                            page_index + 1,
+                            existing_text,
+                            0,
+                            0,
+                            "RENDER",
+                            PageTiming(0, 0, time.perf_counter() - page_start),
+                        )
+                        pages.append(page_result)
+                        if on_page is not None:
+                            on_page(page_result)
+                        continue
+
                 bitmap_start = time.perf_counter()
-                rendered = get_ocr_bitmap(page, dpi, min_page_coverage)
+                rendered = (
+                    RenderedPage(*render_page_at_dpi(page, dpi), "RENDER")
+                    if pdf_text_layer
+                    else get_ocr_bitmap(page, dpi, min_page_coverage)
+                )
                 bitmap_time = time.perf_counter() - bitmap_start
                 total_bitmap += bitmap_time
 
@@ -203,6 +251,11 @@ async def recognize_pdf(
                         total_seconds=time.perf_counter() - page_start,
                     ),
                     skipped_non_text=skipped_non_text,
+                    word_lines=(
+                        position_words(result)
+                        if pdf_text_layer and not skipped_non_text
+                        else ()
+                    ),
                 )
                 pages.append(page_result)
 

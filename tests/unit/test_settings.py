@@ -39,11 +39,11 @@ def test_invalid_settings_are_reported() -> None:
             load_default_language(settings_path)
 
 
-def test_output_default_is_txt_for_missing_and_legacy_settings(tmp_path: Path) -> None:
+def test_output_default_is_pdf_without_a_saved_preference(tmp_path: Path) -> None:
     path = tmp_path / "config.json"
-    assert load_default_output_format(path) == OutputFormat.TXT
+    assert load_default_output_format(path) == OutputFormat.PDF
     save_default_language("ar-SA", path)
-    assert load_default_output_format(path) == OutputFormat.TXT
+    assert load_default_output_format(path) == OutputFormat.PDF
 
 
 def test_settings_updates_preserve_both_preferences(tmp_path: Path) -> None:
@@ -53,10 +53,11 @@ def test_settings_updates_preserve_both_preferences(tmp_path: Path) -> None:
     save_default_language("de-DE", path)
     assert load_default_output_format(path) == OutputFormat.MARKDOWN
     save_default_output_format(OutputFormat.TXT, path)
+    assert load_default_output_format(path) == OutputFormat.TXT
     assert load_default_language(path) == "de-DE"
 
 
-@pytest.mark.parametrize("payload", ["[]", '{"default_output_format": "pdf"}'])
+@pytest.mark.parametrize("payload", ["[]", '{"default_output_format": "json"}'])
 def test_invalid_output_settings_are_reported(tmp_path: Path, payload: str) -> None:
     path = tmp_path / "config.json"
     path.write_text(payload, encoding="utf-8")

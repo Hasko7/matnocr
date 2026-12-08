@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from .config import OutputFormat
+from .config import DEFAULT_OUTPUT_FORMAT, OutputFormat
 from .engine import OcrPageResult, OcrRunResult
 
 
@@ -35,7 +35,7 @@ def format_markdown_output(pages: Iterable[OcrPageResult]) -> str:
 def resolve_output_format(
     output_path: Path | None,
     requested: OutputFormat | None,
-    default: OutputFormat = OutputFormat.TXT,
+    default: OutputFormat = DEFAULT_OUTPUT_FORMAT,
 ) -> OutputFormat:
     """Prefer a recognized filename extension over the saved default."""
 
@@ -44,10 +44,11 @@ def resolve_output_format(
             ".txt": OutputFormat.TXT,
             ".md": OutputFormat.MARKDOWN,
             ".markdown": OutputFormat.MARKDOWN,
+            ".pdf": OutputFormat.PDF,
         }
         inferred = suffixes.get(output_path.suffix.lower())
         if inferred is None:
-            raise ValueError("Output extension must be .txt, .md, or .markdown.")
+            raise ValueError("Output extension must be .txt, .md, .markdown, or .pdf.")
         if requested is not None and requested != inferred:
             raise ValueError("--format conflicts with the output filename extension.")
         return inferred
@@ -76,6 +77,9 @@ def write_text_output(
     force: bool = False,
 ) -> Path:
     """Write raw OCR text as UTF-8 and return the resulting path."""
+
+    if output_format == OutputFormat.PDF:
+        raise ValueError("Searchable PDF requires the PDF writer.")
 
     destination = resolve_output_path(
         result.pdf_path,

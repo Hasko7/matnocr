@@ -72,7 +72,7 @@ def test_txt_extension_overrides_markdown_default() -> None:
 
 def test_unknown_extension_and_explicit_format_conflict_are_rejected() -> None:
     with pytest.raises(ValueError, match="extension"):
-        resolve_output_format(Path("book.pdf"), None)
+        resolve_output_format(Path("book.json"), None)
     with pytest.raises(ValueError, match="conflicts"):
         resolve_output_format(Path("book.md"), OutputFormat.TXT)
 
@@ -87,7 +87,7 @@ def make_run(source: Path) -> OcrRunResult:
     return OcrRunResult(source, "ar-SA", 300, (make_page(9, "نص عربي"),), 0, 0, 0, 1, 0)
 
 
-@pytest.mark.parametrize("output_format", list(OutputFormat))
+@pytest.mark.parametrize("output_format", [OutputFormat.TXT, OutputFormat.MARKDOWN])
 def test_existing_exports_require_force(
     tmp_path: Path, output_format: OutputFormat
 ) -> None:

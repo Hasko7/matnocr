@@ -69,10 +69,12 @@ LANGUAGES_EPILOG = """[bold]Examples[/bold]
 """
 
 OUTPUT_GUIDE = """Available formats:
-  txt  Plain text (.txt), with page markers. Initial default.
+  pdf  Searchable PDF (.pdf), with invisible text you can search and copy. Initial default.
+  txt  Plain text (.txt), with page markers.
   md   Markdown (.md or .markdown), with # Page x headings.
 
 Save a default:
+  matnocr output default pdf
   matnocr output default txt
   matnocr output default md
 
@@ -80,6 +82,7 @@ Choose a format for one run:
   matnocr book.pdf --format md
   matnocr book.pdf -o notes.md
   matnocr book.pdf -o notes.txt
+  matnocr book.pdf --format pdf
 
 The -o extension overrides the saved default.
 Conflicting --format and -o extensions produce an error.
@@ -271,7 +274,7 @@ def main(
             "--output",
             dir_okay=False,
             resolve_path=True,
-            help="Write OCR text to this file.",
+            help="Write the OCR output to this file.",
             metavar="FILE",
             rich_help_panel="Output",
         ),
@@ -281,7 +284,7 @@ def main(
         typer.Option(
             "--format",
             case_sensitive=False,
-            help="Output format: txt or md. Otherwise use -o extension or saved default.",
+            help="Output format: txt, md, or pdf. Otherwise use -o extension or saved default.",
             rich_help_panel="Output",
         ),
     ] = None,
@@ -371,7 +374,13 @@ def main(
             pdf_path, language_tag, resolved_dpi, output, resolved_format
         )
         validate_output_path(destination, force=force)
-    except OSError as error:
+        if resolved_format == OutputFormat.PDF:
+            from .searchable_pdf import validate_searchable_pdf, write_searchable_pdf
+
+            validate_searchable_pdf(pdf_path, destination, pages)
+    except PageRangeError as error:
+        raise typer.BadParameter(str(error), param_hint="--pages") from error
+    except (OSError, ValueError) as error:
         print_error(f"Could not write the OCR output: {error}")
         raise typer.Exit(code=1) from error
 
@@ -392,6 +401,7 @@ def main(
                     resolved_dpi,
                     page_selection=pages,
                     preserve_layout=not no_layout,
+                    pdf_text_layer=resolved_format == OutputFormat.PDF,
                     on_start=None if quiet else progress.begin,
                     on_page=None if quiet else progress.advance,
                 )
@@ -403,10 +413,13 @@ def main(
         raise typer.Exit(code=1) from error
 
     try:
-        output_path = write_text_output(
-            result, output, output_format=resolved_format, force=force
-        )
-    except OSError as error:
+        if resolved_format == OutputFormat.PDF:
+            output_path = write_searchable_pdf(result, destination, force=force)
+        else:
+            output_path = write_text_output(
+                result, output, output_format=resolved_format, force=force
+            )
+    except (OSError, RuntimeError, ValueError) as error:
         print_error(f"Could not write the OCR output: {error}")
         raise typer.Exit(code=1) from error
     if not quiet:
@@ -432,7 +445,9 @@ def output_command(ctx: typer.Context) -> None:
 def set_default_output_format_command(
     output_format: Annotated[
         OutputFormat,
-        typer.Argument(help="Default export format: txt or md.", case_sensitive=False),
+        typer.Argument(
+            help="Default export format: pdf, txt, or md.", case_sensitive=False
+        ),
     ],
 ) -> None:
     """Save the format used when no output extension or --format is supplied."""

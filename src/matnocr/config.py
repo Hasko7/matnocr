@@ -7,10 +7,11 @@ from typing import Final
 
 
 class OutputFormat(StrEnum):
-    """Supported text export formats."""
+    """Supported OCR export formats."""
 
     TXT = "txt"
     MARKDOWN = "md"
+    PDF = "pdf"
 
 
 class QualityPreset(StrEnum):
@@ -33,6 +34,7 @@ SUPPORTED_DPI: Final = frozenset(DPI_CHOICES)
 DEFAULT_QUALITY: Final = QualityPreset.QUALITY
 DEFAULT_DPI: Final = DPI_PRESETS[DEFAULT_QUALITY]
 DEFAULT_LANGUAGE: Final = "ar"
+DEFAULT_OUTPUT_FORMAT: Final = OutputFormat.PDF
 MIN_PAGE_COVERAGE: Final = 0.70
 NON_TEXT_VALIDATION_DPI: Final = 125
 
