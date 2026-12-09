@@ -1,8 +1,7 @@
 # MatnOCR
 
-MatnOCR turns scanned PDFs into searchable documents or editable text, offline
-on Windows. It's built for Arabic books and works with installed Windows OCR
-languages.
+Fast, offline PDF OCR for Windows, built with a focus on scanned Arabic books.
+MatnOCR supports many languages through Windows OCR. No cloud or GPU required.
 
 - **Searchable PDF (default):** Keep the look of the original scan. MatnOCR adds
   an invisible text layer so you can search with Ctrl+F, select text, and copy
