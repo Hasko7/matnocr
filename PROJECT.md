@@ -541,12 +541,16 @@ Page markers:
 
 ### Searchable PDF
 
-The development CLI accepts `--format pdf` or a `.pdf` output filename.
+Since v0.2.0, the CLI accepts `--format pdf` or a `.pdf` output filename.
 Searchable PDF is the initial default. `matnocr output default pdf|txt|md`
 saves the user's preference, and existing saved preferences still apply.
 Windows OCR reads a full-page bitmap in memory, and the PDF path retains word
 rectangles for the invisible text layer. It writes directly to the page stream
-using fpdf2 font encoding and pikepdf, keeping all existing page content. Existing
+using fpdf2 font encoding and pikepdf, keeping all existing page content. The OCR
+pages share one embedded font subset. For `--jobs 2` or `--jobs 4`, independent
+processes own their own PDFium document and Windows OCR engine. The parent
+orders their page results and writes the PDF. Automatic mode uses two workers
+at 24 selected pages or more when multiple logical CPUs are available. Existing
 text layers are preserved. The initial export supports unrotated, uncropped pages
 with a standard origin and scale and uses the Windows Arial font.
 
@@ -751,7 +755,7 @@ PyPI through GitHub Actions Trusted Publishing.
 
 ## 16. Installation for Users
 
-Users can install version 0.1.0 from PyPI with uv:
+Users can install MatnOCR from PyPI with uv:
 
 ```powershell
 uv tool install --python 3.13 matnocr

@@ -2,6 +2,80 @@
 
 > Project name, package name, and CLI command: `MatnOCR` / `matnocr`.
 
+## Next priority – Speed up searchable PDF export on long books
+
+Scope: PDF copies with an invisible OCR text layer. Keep the original page
+appearance, Windows OCR, and processing of page bitmaps in RAM.
+
+- [x] Profile the current PDF export on the same short scan and long Arabic book
+  over repeated runs. Measure page rendering and bitmap conversion, Windows
+  OCR, any second OCR passes, text-layer generation and embedding, final save,
+  peak RAM, and output size. On Windows 11 (Ryzen 7 PRO 7840U), two runs of the
+  89-page scan at 300 DPI took 61.28–61.87 s. Primary OCR took 41.12–41.14 s,
+  rendering and bitmap conversion 8.60–9.12 s, and the PDF writer 10.13–10.16 s
+  (9.0 s generating text layers, about 1.0 s embedding, about 0.04 s saving).
+  No page triggered secondary OCR. 88 pages contributed text. Output was 3.55 MB
+  and the MatnOCR process peaked at about 191 MiB working set. The six-page
+  selection took 5.15–5.41 s across two runs, preserving all pages in the output.
+- [x] Compare against OCRmyPDF on the same machine, input, and page range.
+  In WSL2, OCRmyPDF 17.15.1 used Tesseract 5.3.4 and Ubuntu's Arabic model
+  (`tesseract-ocr-ara` `1:4.1.0-2`). Both configurations used `-l ara`,
+  `--rasterizer pypdfium`, `--output-type pdf`, `--optimize 0`,
+  `--fast-web-view 999999`, and `OMP_THREAD_LIMIT=1`. The logs show 89 OCR
+  calls on the full book (88 pages at ~300 DPI, one at ~400 DPI).
+  With `--jobs 1`, full runs took 80.90–83.06 s. With `--jobs 16`, they
+  took 32.38–37.79 s. On pages 18–23, the respective ranges were
+  17.79–18.77 s and 14.90–16.19 s. Timings exclude WSL startup and do not
+  imply identical recognition quality between Windows OCR and Tesseract.
+  At 72 DPI, PDFium rendered all 89 pages pixel-identically to the input
+  in both exporters. Three sampled Arabic words were found on the same page
+  in both outputs. One sampled phrase was not found by PDFium in either.
+  OCRmyPDF produced text on 87 pages and an output of about 2.02 MB.
+- [x] Benchmark bounded MatnOCR page workers at 1, 2, and 4. Give each worker
+  independent PDFium/WinRT state, keep the number of queued bitmaps bounded,
+  and combine results in original page order. Measure total process-tree RAM
+  and distinguish elapsed time from the sum of individual worker timings.
+  The standalone worker prototype processed
+  the same 89-page scan at 300 DPI in 61.01 s in the current process, 71.00 s
+  with one subprocess, 35.94–36.49 s with two, and 25.51–25.77 s with four.
+  The two fastest settings were repeated in reverse order. With four workers,
+  recognition took 17.13–17.47 s of elapsed time and the serial PDF writer
+  took 8.28–8.36 s. Sampled sums of resident working sets were 171 MiB in
+  process, 250 MiB with one subprocess, 379–394 MiB with two, and 637–647 MiB
+  with four. The sums can count shared memory more than once.
+  On the six-page selection, the single samples took 3.88, 4.88, 3.41, and
+  3.33 s respectively. OCR text and word boxes matched within each page range.
+  PDFium rendered all 89 pages pixel-identically to the source for the
+  baseline and the two- and four-worker outputs. Arabic sample search results
+  matched across those three outputs.
+- [x] Integrate the measured worker model into the searchable PDF command as
+  `--jobs auto|1|2|4`. Automatic mode uses the in-process path below 24 selected
+  pages and two workers at or above that threshold when multiple logical CPUs
+  are available. Explicit settings are capped by selected page count.
+  The integrated CLI with shared fonts processed the 89-page book at 300 DPI
+  in 67.03 s (`--jobs 1`), 33.52 s (`--jobs auto`), and 23.19 s (`--jobs 4`).
+  The 24-page selection took 15.35 s directly and 10.16 s in automatic mode.
+  These are single command wall-clock measurements on the same machine.
+- [ ] If rendering or OCR input is the bottleneck, test the existing embedded
+  scan fast path with a verified bitmap-to-page transform. Retain full-page
+  rendering where geometry or other visible content makes that path unsuitable.
+  Compare 200, 250, and 300 DPI for Arabic text quality and search/copy accuracy.
+- [x] Benchmark one shared OCR font subset and one intermediate PDF in memory
+  instead of one per OCR page. The prototype reused the same OCR result for
+  three alternating export pairs on
+  the 89-page Arabic scan. Median export time fell from 7.42 s to 1.03 s, and
+  output size fell from 3.55 MB to 2.06 MB. The format uses one embedded OCR font
+  object instead of 88. All page renders matched the original. PDFium and Poppler
+  extracted identical text from both variants, all 80,600 PDFium character
+  rectangles matched within 0.001 pt, and the sampled Arabic search results agreed.
+- [x] Integrate shared OCR font resources after verifying prototype search and
+  copying in Edge and Chrome. Integration tests cover Arabic and German OCR,
+  multiple page sizes, and English OCR in a separate worker process.
+- [ ] Adopt only changes that measurably improve end-to-end throughput on long
+  scans. Compare original/output rendering, OCR text and Arabic RTL order,
+  highlight placement, and search/copy in Edge and Chrome. Record before/after
+  pages per second and peak RAM. Keep the private benchmark input local.
+
 ## Phase 0 – Decisions before project setup
 
 ### 1. Choose a project name
@@ -666,6 +740,10 @@ v0.1 should include:
 - [ ] Document pages per second
 
 ## Version 0.2 – Planned extensions
+
+- [x] Prepare the `0.2.0` Python package version and release notes.
+- [ ] Verify the published `0.2.0` package from a clean environment after the
+  tag-based PyPI workflow completes.
 
 ### 42. Additional output formats
 

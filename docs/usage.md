@@ -96,7 +96,7 @@ An explicit `-o` extension takes precedence over the saved default: `.md` and
 A filename without an extension receives the extension of the selected format.
 `--format txt` or `--format md` overrides the saved default for a single run.
 If `--format` conflicts with the filename extension, MatnOCR reports an error
-before OCR starts. `.pdf` selects searchable PDF in the development version.
+before OCR starts. `.pdf` selects searchable PDF.
 
 Both output formats preserve the recognized words without interpreting book
 headings, lists, or other document structure. Only page headings are added to
@@ -110,9 +110,10 @@ linguistically corrected or normalized.
 ```powershell
 matnocr book.pdf --lang ar --format pdf
 matnocr book.pdf --lang ar -o book-searchable.pdf
+matnocr book.pdf --lang ar --format pdf --jobs 4
 ```
 
-This development feature writes a PDF copy with the original page content and
+Searchable PDF export writes a copy with the original page content and
 an invisible, positioned OCR text layer. Existing searchable pages are left
 alone, and the input file is protected even with `--force`. The PDF exporter
 uses the Windows Arial font. It supports standard unrotated and uncropped pages.
@@ -121,6 +122,14 @@ phrases. Scan the entire document for the most reliable search behavior in Edge.
 `--pages` limits where the text layer is added and preserves every page in the
 output. Searchable PDF is the initial default. Set a preferred format with
 `matnocr output default pdf|txt|md` or override it with `--format` or `-o`.
+
+`--jobs auto` is the PDF default. It uses one process below 24 selected pages
+or when only one logical CPU is available. Otherwise it uses two workers.
+Choose `--jobs 1`, `--jobs 2`, or `--jobs 4` explicitly when you prefer to
+control throughput and RAM use. The worker count is capped by the number of
+selected pages. Each worker owns its page bitmaps, so more workers use more
+memory. PDF pages share an embedded OCR font subset, and the PDF completion
+time includes writing the output. TXT and Markdown use the serial path.
 
 Highly fragmented results may come from ornaments rather than text. Only
 these suspicious pages receive a second OCR pass at 125 DPI. If that pass does

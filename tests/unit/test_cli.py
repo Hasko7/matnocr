@@ -609,3 +609,9 @@ def test_invalid_output_parent_is_a_clean_error(
     assert result.exit_code == 1
     assert "Output directory does not exist" in result.stderr
     assert "Traceback" not in result.stderr
+
+
+def test_jobs_requires_pdf_output(existing_file: Path) -> None:
+    result = runner.invoke(app, [str(existing_file), "--format", "txt", "--jobs", "2"])
+    assert result.exit_code == 2
+    assert "--jobs is only available for PDF output" in result.stderr

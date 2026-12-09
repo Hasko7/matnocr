@@ -94,6 +94,7 @@ def print_ocr_configuration(
     dpi: int,
     direction: str,
     *,
+    workers: int | None = None,
     console: Console | None = None,
 ) -> None:
     """Display the active OCR settings in a compact panel or plain CI output."""
@@ -107,6 +108,8 @@ def print_ocr_configuration(
     details.add_row("DPI", str(dpi))
     details.add_row("Direction", direction)
     details.add_row("Pipeline", "Direct RAM")
+    if workers is not None:
+        details.add_row("Workers", str(workers))
 
     if output.is_terminal:
         output.print(Panel(details, title="MatnOCR", border_style=ACCENT_STYLE))

@@ -2,15 +2,17 @@
 
 import asyncio
 import sys
+from dataclasses import replace
 from importlib.metadata import version
 from pathlib import Path
+from time import perf_counter
 from typing import Annotated
 
 import typer
 from typer import _click
 from typer.core import TyperGroup
 
-from .config import OutputFormat, QualityPreset, resolve_dpi
+from .config import OutputFormat, PdfJobs, QualityPreset, resolve_dpi
 from .doctor import run_doctor_checks
 from .engine import recognize_pdf
 from .language_capabilities import (
@@ -34,6 +36,7 @@ from .output import (
     write_text_output,
 )
 from .pages import PageRangeError, validate_page_selection
+from .pdf_workers import recognize_in_workers, resolve_workers
 from .renderer import get_pdf_page_count
 from .settings import (
     SettingsError,
@@ -267,6 +270,14 @@ def main(
             rich_help_panel="Recognition",
         ),
     ] = None,
+    jobs: Annotated[
+        PdfJobs | None,
+        typer.Option(
+            "--jobs",
+            help="Searchable PDF workers: auto (default), 1, 2, or 4.",
+            rich_help_panel="Recognition",
+        ),
+    ] = None,
     output: Annotated[
         Path | None,
         typer.Option(
@@ -331,6 +342,8 @@ def main(
                 "--page-count cannot be combined with --pages.",
                 param_hint="--page-count",
             )
+        if jobs is not None:
+            raise typer.BadParameter("--jobs requires OCR output.", param_hint="--jobs")
         try:
             page_count = get_pdf_page_count(pdf_path)
         except (OSError, RuntimeError, ValueError) as error:
@@ -360,6 +373,12 @@ def main(
     except (ValueError, SettingsError) as error:
         raise typer.BadParameter(str(error), param_hint="--format/--output") from error
 
+    is_pdf = resolved_format == OutputFormat.PDF
+    if jobs is not None and not is_pdf:
+        raise typer.BadParameter(
+            "--jobs is only available for PDF output.", param_hint="--jobs"
+        )
+
     try:
         requested_language = lang or load_default_language()
         language_tag = resolve_language(requested_language)
@@ -369,15 +388,19 @@ def main(
             param_hint="--lang/default language",
         ) from error
 
+    indices: list[int] = []
+    workers = 1
+    started = perf_counter()
     try:
         destination = resolve_output_path(
             pdf_path, language_tag, resolved_dpi, output, resolved_format
         )
         validate_output_path(destination, force=force)
-        if resolved_format == OutputFormat.PDF:
+        if is_pdf:
             from .searchable_pdf import validate_searchable_pdf, write_searchable_pdf
 
-            validate_searchable_pdf(pdf_path, destination, pages)
+            indices = validate_searchable_pdf(pdf_path, destination, pages)
+            workers = resolve_workers(jobs or PdfJobs.AUTO, len(indices))
     except PageRangeError as error:
         raise typer.BadParameter(str(error), param_hint="--pages") from error
     except (OSError, ValueError) as error:
@@ -390,22 +413,37 @@ def main(
             language_tag,
             resolved_dpi,
             "RTL" if is_rtl(language_tag) else "LTR",
+            workers=workers if is_pdf else None,
         )
 
     try:
         with OcrProgress(enabled=not quiet) as progress:
-            result = asyncio.run(
-                recognize_pdf(
+            on_start = None if quiet else progress.begin
+            on_page = None if quiet else progress.advance
+            if workers > 1:
+                result = recognize_in_workers(
                     pdf_path,
                     language_tag,
                     resolved_dpi,
-                    page_selection=pages,
+                    indices,
+                    workers,
                     preserve_layout=not no_layout,
-                    pdf_text_layer=resolved_format == OutputFormat.PDF,
-                    on_start=None if quiet else progress.begin,
-                    on_page=None if quiet else progress.advance,
+                    on_start=on_start,
+                    on_page=on_page,
                 )
-            )
+            else:
+                result = asyncio.run(
+                    recognize_pdf(
+                        pdf_path,
+                        language_tag,
+                        resolved_dpi,
+                        page_selection=pages,
+                        preserve_layout=not no_layout,
+                        pdf_text_layer=is_pdf,
+                        on_start=on_start,
+                        on_page=on_page,
+                    )
+                )
     except PageRangeError as error:
         raise typer.BadParameter(str(error), param_hint="--pages") from error
     except (OSError, RuntimeError, ValueError) as error:
@@ -413,8 +451,9 @@ def main(
         raise typer.Exit(code=1) from error
 
     try:
-        if resolved_format == OutputFormat.PDF:
+        if is_pdf:
             output_path = write_searchable_pdf(result, destination, force=force)
+            result = replace(result, total_seconds=perf_counter() - started)
         else:
             output_path = write_text_output(
                 result, output, output_format=resolved_format, force=force
