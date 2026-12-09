@@ -271,12 +271,17 @@ Nicht einfach den gesamten Seitenstring umdrehen.
 Die Sortierung muss zeilenweise und positionsbasiert bleiben.
 
 Die Ausgabe unterstützt durchsuchbare PDF, TXT und einfaches Markdown. PDF ist
-in der Entwicklungsversion der anfängliche Standard. `matnocr output default pdf|txt|md`
+ab Version 0.2.0 der anfängliche Standard. `matnocr output default pdf|txt|md`
 speichert die Präferenz. Die Endung
 von `-o` hat Vorrang vor dem gespeicherten Standard; widersprüchliche explizite
-Formatangaben werden abgelehnt. Die Entwicklungsversion unterstützt außerdem
+Formatangaben werden abgelehnt. Die CLI unterstützt außerdem
 `--format pdf` oder `.pdf` als Ausgabeendung für durchsuchbare Scan-PDFs.
 Sichtbarer OCR-Text als neues PDF ist geplant.
+
+Beim durchsuchbaren PDF-Export verwenden mehrere OCR-Seiten dieselbe eingebettete
+Schrift. `--jobs auto|1|2|4` steuert nur den PDF-Export. Automatisch werden ab
+24 ausgewählten Seiten zwei Worker verwendet, wenn mehrere logische CPUs
+verfügbar sind. Worker öffnen eigene PDFium-Dokumente und OCR-Engines.
 
 ## 11. Raw OCR nicht still korrigieren
 

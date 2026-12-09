@@ -14,6 +14,15 @@ class OutputFormat(StrEnum):
     PDF = "pdf"
 
 
+class PdfJobs(StrEnum):
+    """Worker settings for searchable PDF export."""
+
+    AUTO = "auto"
+    ONE = "1"
+    TWO = "2"
+    FOUR = "4"
+
+
 class QualityPreset(StrEnum):
     """Named OCR quality levels exposed by the CLI."""
 

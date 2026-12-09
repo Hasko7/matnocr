@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 SCANNED_TEXT = {
+    "en": "Every library has books.\nReaders borrow them every day.",
     "de": "Die Schüler lesen Bücher.\nGrüße aus Köln und München.\nDie Straße ist groß.",
     "ar": "هذا كتاب مفيد\nيقرأ الطالب الدرس\nالعلم نور والعمل خير",
 }

@@ -10,8 +10,8 @@ languages.
 - **Text extraction:** Save the recognized text to a separate TXT or Markdown
   file for editing or reuse.
 
-**Status:** Searchable PDF is in the development version. The published PyPI
-version `0.1.0` supports TXT and Markdown.
+**Version 0.2.0** adds searchable PDF export and parallel OCR for long scans.
+Packaged Windows executables are planned.
 
 ![MatnOCR processing a PDF in Windows Terminal](docs/images/terminal.png)
 
@@ -28,31 +28,22 @@ version `0.1.0` supports TXT and Markdown.
 Requires Windows with `Windows.Media.Ocr` and an OCR language pack for your text.
 Python 3.11–3.14 is tested in CI.
 
-For searchable PDF, install the development version from a checkout with
-[uv](https://docs.astral.sh/uv/getting-started/installation/) and
-[Git for Windows](https://git-scm.com/downloads/win):
+Install with [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```powershell
-git clone https://github.com/Hasko7/matnocr.git
-cd matnocr
-uv tool install --python 3.13 .
+uv tool install --python 3.13 matnocr
 matnocr doctor
 ```
 
 uv downloads Python 3.13 if needed. If `matnocr` is not found, run
 `uv tool update-shell` and reopen PowerShell.
 
-You can also install the GitHub checkout directly with
-`uv tool install --python 3.13 "git+https://github.com/Hasko7/matnocr.git"`.
-
-For the PyPI release with TXT and Markdown:
-
-```powershell
-uv tool install --python 3.13 matnocr
-```
-
 The PyPI package can also be installed with `pipx install matnocr` or
 `python -m pip install matnocr` inside a virtual environment.
+
+With [Git for Windows](https://git-scm.com/downloads/win), you can also install
+the latest GitHub checkout directly with
+`uv tool install --python 3.13 "git+https://github.com/Hasko7/matnocr.git"`.
 
 See the [development guide](docs/development.md) for editable installation and
 local checks.
@@ -77,6 +68,10 @@ matnocr book.pdf --lang ar -o book.md
 With no saved format preference, the first command saves a copy next to the
 original, for example `book_matnocr_ar_300dpi.pdf`. The extension passed to `-o`
 overrides the default for that run. See [searchable PDF usage and limits](docs/usage.md#searchable-pdf).
+
+For a long book, `matnocr book.pdf --format pdf --jobs 4` uses up to four OCR
+workers. Automatic mode uses up to two on larger selections. `--jobs 1`
+keeps processing in one process and uses less memory.
 
 ### Default output format
 
@@ -156,8 +151,8 @@ Quality presets are `fast` (200 DPI), `balanced` (250 DPI), and `quality`
 (300 DPI, the default). You can use `--dpi 200`, `250`, or `300` instead.
 
 The `-o` extension selects the format: `.txt` for plain text, `.md` or
-`.markdown` for Markdown, and `.pdf` for searchable PDF in the development
-version. Without an explicit extension or `--format`, the
+`.markdown` for Markdown, and `.pdf` for searchable PDF. Without an explicit
+extension or `--format`, the
 saved preference applies.
 Markdown separates pages with headings such as `# Page 9`, using the original
 PDF page numbers.

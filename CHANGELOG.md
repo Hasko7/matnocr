@@ -5,10 +5,18 @@ development work after the latest published version.
 
 ## Unreleased
 
+## 0.2.0
+
+### Added
+
 - Add searchable PDF export via `--format pdf` or `-o result.pdf`, preserving
   the existing page content and adding invisible OCR text to scanned pages.
 - Default to searchable PDF when no format preference is saved. Users can
   choose PDF, TXT, or Markdown with `matnocr output default`.
+- Add `--jobs auto|1|2|4` for searchable PDF exports. Automatic mode uses two
+  workers for selections of at least 24 pages on systems with multiple logical CPUs.
+- Share the embedded OCR font across PDF pages to reduce export time and file
+  size. Report PDF completion time including the file write.
 
 ## 0.1.0
 
